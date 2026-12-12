@@ -59,6 +59,7 @@ on conflict (id) do nothing;
 insert into cfg_eggs (id, name, price, odds, uni) values
   ('pastel', 'Œuf pastel', 25, '{70,24,5,0.9,0.1}', 'prairie'),
   ('etoile', 'Œuf étoilé', 120, '{40,40,15,4.5,0.5}', 'ciel'),
+  ('aquatique', 'Œuf aquatique', 250, '{20,45,25,8,2}', 'ocean'),
   ('cosmique', 'Œuf cosmique', 500, '{0,45,38,14,3}', 'cosmos')
 on conflict (id) do nothing;
 insert into cfg_settings (key, value) values
@@ -77,8 +78,8 @@ update cfg_pets q set color = v.c from (values
   ('phoenix','#ff5d4a'),('star','#ffd84d'),('moon','#fff0b3'),('galaxy','#5a43a8'),('sun','#ffc233'),('rainbow','#ffffff')) v(i, c)
   where q.id = v.i and q.color = '';
 update cfg_eggs e set body = v.b, spot = v.s from (values
-  ('pastel','#ffd6e8','#8fdcc0'),('etoile','#cfe3ff','#ffcf3d'),('cosmique','#8b70e6','#ffb3e0')) v(i, b, s) where e.id = v.i and e.body = '';
-insert into cfg_universes (id, name) values ('prairie', 'Prairie'), ('ciel', 'Ciel étoilé'), ('cosmos', 'Cosmos') on conflict (id) do nothing;
+  ('pastel','#ffd6e8','#8fdcc0'),('etoile','#cfe3ff','#ffcf3d'),('aquatique','#4fc3f7','#a8ff78'),('cosmique','#8b70e6','#ffb3e0')) v(i, b, s) where e.id = v.i and e.body = '';
+insert into cfg_universes (id, name) values ('prairie', 'Prairie'), ('ciel', 'Ciel étoilé'), ('cosmos', 'Cosmos'), ('ocean', 'Océan') on conflict (id) do nothing;
 insert into cfg_daily (day_idx, coins, egg) values
   (0, 15, null), (1, 20, null), (2, 25, null), (3, 35, null), (4, 45, null), (5, 60, null), (6, null, 'etoile')
 on conflict (day_idx) do nothing;
