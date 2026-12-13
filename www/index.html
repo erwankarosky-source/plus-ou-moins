@@ -716,6 +716,11 @@ a.btn { text-decoration: none; display: flex; align-items: center; justify-conte
       <label class="setrow" for="set-sound"><span>Son et musique<small>Prêt pour la future musique</small></span><input type="checkbox" id="set-sound"></label>
       <label class="setrow" for="set-friends" id="set-friends-row" hidden><span>Demandes d'amis<small>Décoche pour ne plus en recevoir</small></span><input type="checkbox" id="set-friends"></label>
     </div>
+    <div class="setlist" id="set-dev" hidden>
+      <p class="note" style="margin:0">Outils de test (visibles seulement hors ligne, sur ton PC, en « Jouer sans réseau »)</p>
+      <button class="btn btn-soft" id="dev-coins" type="button">+ 1 000 000 pièces</button>
+      <button class="btn btn-soft" id="dev-pets" type="button">Tous les pets (normaux + brillants)</button>
+    </div>
     <p class="note" id="set-note" aria-live="polite"></p>
     <button class="linkbtn" id="logout" type="button">Se déconnecter</button>
     <button class="linkbtn danger" id="open-del" type="button">Supprimer mon compte</button>
@@ -3541,9 +3546,17 @@ window.PM_SUPABASE = { url: "https://eveunhqiyjpodzsoenxj.supabase.co", key: "sb
     $("set-friends-row").hidden = mode !== "account";
     $("set-friends").checked = !me || me.friendReq !== false;
     $("set-note").textContent = "";
+    $("set-dev").hidden = !(mode === "guest" && location.protocol === "file:");   /* local test tools: never on the website or the APK */
     $("set-ver").textContent = "Version " + APP_NAME + " (build " + APP_BUILD + ")" + (isApk() ? "" : " · web");
     showDiscordLinks();
     show("settings");
+  }
+  function onDevCoins() { persist({ coins: me.coins + 1000000 }); $("set-note").textContent = "Pièces : " + fmtInt(me.coins); }
+  function onDevPets() {
+    if (mode !== "guest" || location.protocol !== "file:") return;
+    var inv = me.inv || {};
+    PETS.forEach(function (q) { inv[q.id] = Math.max(inv[q.id] || 0, 1); inv[q.id + "_s"] = Math.max(inv[q.id + "_s"] || 0, 1); });
+    persist({ inv: inv }); $("set-note").textContent = "Tous les pets ajoutés.";
   }
   function onSound() { soundOn = $("set-sound").checked; lsSet("pm2.sound", soundOn ? "1" : "0"); }
   function onFriendReq() {
@@ -3733,6 +3746,8 @@ window.PM_SUPABASE = { url: "https://eveunhqiyjpodzsoenxj.supabase.co", key: "sb
   $("tuto-guest").addEventListener("click", function () { lsSet("pm2.tuto", "1"); tu = null; s.tg = false; $("coach").hidden = true; $("coach-end").hidden = true; stopTimer(); playAsGuest(); });
   $("w-tuto").addEventListener("click", function () { startTuto(true); });
   $("w-guest").addEventListener("click", playAsGuest);
+  $("dev-coins").addEventListener("click", function () { if (mode === "guest" && location.protocol === "file:") onDevCoins(); });
+  $("dev-pets").addEventListener("click", onDevPets);
   $("tuto-next").addEventListener("click", tutoNext);
   $("tuto-skip").addEventListener("click", finishTuto);
   $("coach-next").addEventListener("click", function () { $("coach-end").hidden = true; $("coach").hidden = true; s.tg = false; renderTuto(); show("tuto"); pop($("tuto-text")); });
