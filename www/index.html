@@ -578,6 +578,7 @@ a.btn { text-decoration: none; display: flex; align-items: center; justify-conte
     <div class="stack" id="welcome-actions">
       <button class="btn btn-main" id="w-create" type="button" disabled>Créer un compte</button>
       <button class="btn btn-soft" id="w-login" type="button" disabled>Se connecter</button>
+      <button class="btn btn-soft" id="w-guest" type="button">Jouer sans réseau</button>
     </div>
 
     <form class="form" id="signup" hidden>
@@ -613,7 +614,6 @@ a.btn { text-decoration: none; display: flex; align-items: center; justify-conte
     </form>
 
     <p class="note" id="welcome-note" aria-live="polite">Connexion en cours...</p>
-    <button class="btn btn-soft" id="w-guest" type="button">Jouer sans réseau</button>
     <button class="linkbtn" id="w-tuto" type="button">Revoir le tutoriel</button>
   </section>
 
@@ -1610,13 +1610,11 @@ window.PM_SUPABASE = { url: "https://eveunhqiyjpodzsoenxj.supabase.co", key: "sb
   function showForm(name) {
     ["signup", "login", "setpw"].forEach(function (f) { $(f).hidden = f !== name; });
     $("welcome-actions").hidden = !!name;
-    if (name) $("w-guest").hidden = true;
   }
   function renderWelcome() {
     var ok = ctx.ready && accountsAvailable();
     $("w-create").disabled = !ok;
     $("w-login").disabled = !ok;
-    $("w-guest").hidden = ok;   /* only when the server cannot be reached (offline / slow) */
     if (!ctx.ready) { setNote("Connexion en cours..."); return; }
     if (!accountsAvailable()) {
       setNote(ctx.slow ? "Le serveur ne répond pas pour le moment. Tu peux jouer sans réseau." : "Impossible de joindre le serveur (es-tu connecté à Internet ?). Tu peux jouer sans réseau.");
