@@ -1400,7 +1400,7 @@ window.PM_SUPABASE = { url: "https://eveunhqiyjpodzsoenxj.supabase.co", key: "sb
           '<path class="spk s2" d="' + starPath(176, 48, 17, 5, 4) + '" fill="#ffd84d" stroke="#e0a800" stroke-width="2"/>' +
           '<path class="spk s3" d="' + starPath(166, 166, 15, 5, 4) + '" fill="#ffd84d" stroke="#e0a800" stroke-width="2"/>';
       }
-      return uniq('<svg viewBox="0 0 200 200" aria-hidden="true">' + g2 + '<ellipse cx="100" cy="190" rx="62" ry="8" fill="var(--shadow)"/>' + PET_ART[aid] + k2 + '</svg>');
+      return uniq('<svg viewBox="0 0 200 200" aria-hidden="true">' + g2 + (/<ellipse cx="[\d.]+" cy="1[6-9]\d(\.\d+)?"/.test(PET_ART[aid]) ? "" : '<ellipse cx="100" cy="190" rx="62" ry="8" fill="var(--shadow)"/>') + PET_ART[aid] + k2 + '</svg>');
     }
     var C = p.color, S = "rgba(74,44,63,0.28)", INK = "var(--ink)";
     var F = 'fill="' + C + '" stroke="' + S + '" stroke-width="1.5"';
