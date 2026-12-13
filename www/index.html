@@ -184,6 +184,9 @@ button:disabled { cursor: default; }
 .form label { font-family: var(--font-display); font-weight: 500; }
 .form .who { font-family: var(--font-display); font-weight: 500; font-size: 1.15rem; overflow-wrap: anywhere; }
 .form input[type="text"], .form input[type="password"] { width: 100%; min-height: 54px; border: 3px solid var(--accent); border-radius: 20px; background: var(--surface); color: var(--fg); font-family: var(--font-display); font-size: 1.25rem; font-weight: 500; padding: 8px 16px; }
+.pwwrap { position: relative; }
+.pwwrap input { padding-right: 96px !important; }
+.pwshow { position: absolute; top: 50%; right: 10px; transform: translateY(-50%); min-height: 38px; padding: 0 12px; border: 2px solid var(--accent); border-radius: 14px; background: var(--surface); color: var(--accent); font-family: var(--font-body); font-weight: 800; font-size: 0.85rem; cursor: pointer; touch-action: manipulation; }
 .check { display: flex; align-items: center; gap: 8px; font-size: 0.92rem; color: var(--muted); font-weight: 600; }
 .check input { width: 20px; height: 20px; accent-color: var(--accent); }
 .tiles { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; }
@@ -585,7 +588,6 @@ a.btn { text-decoration: none; display: flex; align-items: center; justify-conte
       <label for="su-pw2">Confirme le mot de passe</label>
       <input id="su-pw2" type="password" maxlength="40" autocomplete="new-password">
       <p class="note">Lettres, chiffres et symboles courants uniquement (pas d'émoji).</p>
-      <label class="check"><input type="checkbox" id="su-show"> Afficher les mots de passe</label>
       <button class="btn btn-main" id="signup-go" type="submit">Créer mon compte</button>
       <button class="linkbtn" type="button" data-back>Retour</button>
     </form>
@@ -611,6 +613,7 @@ a.btn { text-decoration: none; display: flex; align-items: center; justify-conte
     </form>
 
     <p class="note" id="welcome-note" aria-live="polite">Connexion en cours...</p>
+    <button class="btn btn-soft" id="w-guest" type="button">Jouer sans réseau</button>
     <button class="linkbtn" id="w-tuto" type="button">Revoir le tutoriel</button>
   </section>
 
@@ -1607,14 +1610,16 @@ window.PM_SUPABASE = { url: "https://eveunhqiyjpodzsoenxj.supabase.co", key: "sb
   function showForm(name) {
     ["signup", "login", "setpw"].forEach(function (f) { $(f).hidden = f !== name; });
     $("welcome-actions").hidden = !!name;
+    if (name) $("w-guest").hidden = true;
   }
   function renderWelcome() {
     var ok = ctx.ready && accountsAvailable();
     $("w-create").disabled = !ok;
     $("w-login").disabled = !ok;
+    $("w-guest").hidden = ok;   /* only when the server cannot be reached (offline / slow) */
     if (!ctx.ready) { setNote("Connexion en cours..."); return; }
     if (!accountsAvailable()) {
-      setNote(ctx.slow ? "Le serveur ne répond pas pour le moment. Tu peux jouer sans compte." : "Impossible de joindre le serveur (es-tu connecté à Internet ?). Tu peux jouer sans compte.");
+      setNote(ctx.slow ? "Le serveur ne répond pas pour le moment. Tu peux jouer sans réseau." : "Impossible de joindre le serveur (es-tu connecté à Internet ?). Tu peux jouer sans réseau.");
       return;
     }
     setNote("");
@@ -3716,6 +3721,7 @@ window.PM_SUPABASE = { url: "https://eveunhqiyjpodzsoenxj.supabase.co", key: "sb
   $("logout").addEventListener("click", logout);
   $("tuto-guest").addEventListener("click", function () { lsSet("pm2.tuto", "1"); tu = null; s.tg = false; $("coach").hidden = true; $("coach-end").hidden = true; stopTimer(); playAsGuest(); });
   $("w-tuto").addEventListener("click", function () { startTuto(true); });
+  $("w-guest").addEventListener("click", playAsGuest);
   $("tuto-next").addEventListener("click", tutoNext);
   $("tuto-skip").addEventListener("click", finishTuto);
   $("coach-next").addEventListener("click", function () { $("coach-end").hidden = true; $("coach").hidden = true; s.tg = false; renderTuto(); show("tuto"); pop($("tuto-text")); });
@@ -3734,9 +3740,20 @@ window.PM_SUPABASE = { url: "https://eveunhqiyjpodzsoenxj.supabase.co", key: "sb
   });
   var backs = document.querySelectorAll("[data-back]");
   for (var bi = 0; bi < backs.length; bi++) backs[bi].addEventListener("click", function () { showForm(null); renderWelcome(); });
-  $("su-show").addEventListener("change", function () {
-    var t = this.checked ? "text" : "password";
-    $("su-pw").type = t; $("su-pw2").type = t;
+  /* "Afficher" button on every password field (login, sign-up, set password, delete account) */
+  ["su-pw", "su-pw2", "li-pw", "sp-pw", "sp-pw2", "del-pw"].forEach(function (id) {
+    var inp = $(id); if (!inp) return;
+    var wrap = document.createElement("div"); wrap.className = "pwwrap";
+    inp.parentNode.insertBefore(wrap, inp); wrap.appendChild(inp);
+    var b = document.createElement("button"); b.type = "button"; b.className = "pwshow"; b.textContent = "Afficher";
+    b.setAttribute("aria-label", "Afficher le mot de passe"); b.setAttribute("aria-pressed", "false");
+    b.addEventListener("click", function () {
+      var show = inp.type === "password";
+      inp.type = show ? "text" : "password";
+      b.textContent = show ? "Masquer" : "Afficher";
+      b.setAttribute("aria-label", show ? "Masquer le mot de passe" : "Afficher le mot de passe"); b.setAttribute("aria-pressed", show ? "true" : "false");
+    });
+    wrap.appendChild(b);
   });
   ["su-pw", "su-pw2"].forEach(function (id) {
     $(id).addEventListener("input", function () {
