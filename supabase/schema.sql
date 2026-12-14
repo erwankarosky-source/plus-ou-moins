@@ -54,7 +54,10 @@ insert into cfg_pets (id, name, pct, r, kind, uni) values
   ('phoenix', 'Phénix', 32, 3, 'score', 'ciel'), ('star', 'Étoile', 38, 3, 'coin', 'ciel'),
   ('moon', 'Lune', 34, 3, 'score', 'ciel'),
   ('galaxy', 'Galaxie', 55, 4, 'score', 'cosmos'), ('sun', 'Soleil', 60, 4, 'coin', 'cosmos'),
-  ('rainbow', 'Arc-en-ciel', 50, 4, 'score', 'ciel')
+  ('rainbow', 'Arc-en-ciel', 50, 4, 'score', 'ciel'),
+  ('bat', 'Chauve-souris', 7, 0, 'score', 'ciel'), ('alien', 'Alien', 12, 1, 'coin', 'cosmos'),
+  ('dolphin', 'Dauphin', 22, 2, 'score', 'ocean'), ('deer', 'Cerf sacré', 36, 3, 'coin', 'prairie'),
+  ('shark', 'Requin', 35, 3, 'score', 'ocean'), ('squid', 'Calmar', 52, 4, 'coin', 'ocean')
 on conflict (id) do nothing;
 insert into cfg_eggs (id, name, price, odds, uni) values
   ('pastel', 'Œuf pastel', 25, '{70,24,5,0.9,0.1}', 'prairie'),
@@ -67,18 +70,31 @@ insert into cfg_settings (key, value) values
   ('club_cap', 30), ('club_max_requests', 3), ('duel_k', 40), ('duel_idle_s', 30), ('duel_max_min', 15), ('mm_window', 100), ('mm_window_step', 15), ('ranked_cooldown_min', 5),
   ('score_acc_max', 700), ('score_time_max', 300), ('score_min_acc', 0.15), ('team_max', 3), ('confirm_egg_from', 120),
   ('nightmare_min_exp', 2), ('nightmare_span', 7), ('friend_cap', 100), ('friend_pending_cap', 20),
-  ('casino_min_bet', 20), ('casino_max_bet', 500), ('casino_w_fraise', 4), ('casino_w_oeuf', 2), ('casino_w_piece', 4), ('casino_cooldown_ms', 1500)
+  ('casino_min_bet', 20), ('casino_max_bet', 500), ('casino_w_fraise', 4), ('casino_w_oeuf', 2), ('casino_w_piece', 4), ('casino_cooldown_ms', 1500), ('uni_other_weight', 0)
 on conflict (key) do nothing;
+-- uni_other_weight : poids d'un pet d'un AUTRE univers dans un œuf (0 = chaque œuf ne donne que les pets de son univers ; 1 = comme avant, avec uni_weight pour les pets de l'univers)
 update cfg_levels l set name = v.n, descr = v.d from (values
   ('easy', 'Facile', 'Pour s''échauffer.'), ('normal', 'Normal', 'Le classique.'), ('hard', 'Difficile', 'Là, ça devient sérieux.'),
   ('nightmare', 'Nightmare', 'Aucune limite. Le nombre peut être énorme.')) v(i, n, d) where l.id = v.i and l.name = '';
 update cfg_pets q set color = v.c from (values
   ('cat','#ffb36b'),('bunny','#fff4f8'),('frog','#7fdc9b'),('duck','#ffd94d'),('snail','#e8c9a0'),('cloud','#cfe6ff'),('panda','#ffffff'),
   ('fox','#ff9a4d'),('penguin','#4a5a86'),('octopus','#c58bff'),('unicorn','#fff6ff'),('dragon','#6fd08c'),('owl','#b98b6b'),('ghost','#ebe7ff'),
-  ('phoenix','#ff5d4a'),('star','#ffd84d'),('moon','#fff0b3'),('galaxy','#5a43a8'),('sun','#ffc233'),('rainbow','#ffffff')) v(i, c)
+  ('phoenix','#ff5d4a'),('star','#ffd84d'),('moon','#fff0b3'),('galaxy','#5a43a8'),('sun','#ffc233'),('rainbow','#ffffff'),
+  ('bat','#4a4060'),('alien','#8be26a'),('dolphin','#6bb8ff'),('deer','#d9a066'),('shark','#5aa0e0'),('squid','#e8556a')) v(i, c)
   where q.id = v.i and q.color = '';
 update cfg_eggs e set body = v.b, spot = v.s from (values
   ('pastel','#ffd6e8','#8fdcc0'),('etoile','#cfe3ff','#ffcf3d'),('aquatique','#4fc3f7','#a8ff78'),('cosmique','#8b70e6','#ffb3e0')) v(i, b, s) where e.id = v.i and e.body = '';
+-- Répartition des pets par univers (une seule fois ; ensuite tu peux la changer à la main sans que ce fichier la remette)
+do $$ begin
+  if not exists (select 1 from cfg_settings where key = 'migr_uni_v2') then
+    update cfg_pets q set uni = v.u from (values
+      ('cat','prairie'),('bunny','prairie'),('duck','prairie'),('snail','prairie'),('fox','prairie'),('panda','prairie'),('unicorn','prairie'),('deer','prairie'),('rainbow','prairie'),
+      ('frog','ocean'),('penguin','ocean'),('octopus','ocean'),('dolphin','ocean'),('shark','ocean'),('squid','ocean'),
+      ('bat','ciel'),('cloud','ciel'),('owl','ciel'),('ghost','ciel'),('star','ciel'),('phoenix','ciel'),('sun','ciel'),
+      ('alien','cosmos'),('dragon','cosmos'),('moon','cosmos'),('galaxy','cosmos')) v(i, u) where q.id = v.i;
+    insert into cfg_settings (key, value) values ('migr_uni_v2', 1);
+  end if;
+end $$;
 insert into cfg_universes (id, name) values ('prairie', 'Prairie'), ('ciel', 'Ciel étoilé'), ('cosmos', 'Cosmos'), ('ocean', 'Océan') on conflict (id) do nothing;
 insert into cfg_daily (day_idx, coins, egg) values
   (0, 15, null), (1, 20, null), (2, 25, null), (3, 35, null), (4, 45, null), (5, 60, null), (6, null, 'etoile')
@@ -353,7 +369,8 @@ end $$;
 -- Tire un pet dans un œuf (rareté, puis pet avec bonus d'univers, puis chance de brillant).
 create or replace function _roll_egg(p_egg text) returns text language plpgsql volatile
 set search_path = public as $$
-declare e cfg_eggs; x numeric; acc numeric := 0; ri int := 0; i int; w numeric; tot numeric := 0; y numeric; pid text; rec record;
+declare e cfg_eggs; x numeric; acc numeric := 0; ri int := 0; i int; tot numeric := 0; y numeric; pid text; rec record;
+        w_in numeric := _setting('uni_weight'); w_out numeric := _setting('uni_other_weight'); r0 int;
 begin
   select * into e from cfg_eggs where id = p_egg;
   if not found then raise exception 'bad_egg'; end if;
@@ -365,13 +382,22 @@ begin
     acc := acc + e.odds[i];
     if x < acc then ri := i - 1; exit; end if;
   end loop;
+  -- rareté sans aucun pet possible pour cet œuf : on descend à la rareté du dessous (puis, à défaut, on monte)
+  r0 := ri;
+  while ri >= 0 and not exists (select 1 from cfg_pets where r = ri and (uni = e.uni or w_out > 0)) loop ri := ri - 1; end loop;
+  if ri < 0 then
+    ri := r0;
+    while not exists (select 1 from cfg_pets where r = ri and (uni = e.uni or w_out > 0)) loop
+      ri := ri + 1; if ri > 20 then raise exception 'no_pet_for_egg'; end if;
+    end loop;
+  end if;
   for rec in select id, uni from cfg_pets where r = ri loop
-    tot := tot + case when rec.uni = e.uni then _setting('uni_weight') else 1 end;
+    tot := tot + case when rec.uni = e.uni then w_in else w_out end;
   end loop;
   y := random() * tot;
   for rec in select id, uni from cfg_pets where r = ri order by id loop
     pid := rec.id;
-    y := y - case when rec.uni = e.uni then _setting('uni_weight') else 1 end;
+    y := y - case when rec.uni = e.uni then w_in else w_out end;
     if y < 0 then exit; end if;
   end loop;
   if random() * 100 < _setting('shiny_chance') then pid := pid || '_s'; end if;
