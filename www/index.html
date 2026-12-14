@@ -3262,6 +3262,10 @@ window.PM_SUPABASE = { url: "https://eveunhqiyjpodzsoenxj.supabase.co", key: "sb
       if (okColor(r.color)) q.color = r.color;
       if (okId(r.uni)) q.uni = r.uni;
     });
+    if (Array.isArray(c.pets) && c.pets.length) {            // the server is the master: a pet it does not know cannot be offered
+      var known = {}; c.pets.forEach(function (r) { if (r && okId(r.id)) known[r.id] = 1; });
+      for (var pi = PETS.length - 1; pi >= 0; pi--) if (!known[PETS[pi].id]) PETS.splice(pi, 1);
+    }
     SPETS = buildSpets();
     (c.eggs || []).forEach(function (r) {
       var id = okId(r && r.id); if (!id) return;
